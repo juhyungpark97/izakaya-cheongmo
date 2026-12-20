@@ -57,7 +57,8 @@ $('join-form').addEventListener('submit', (event) => {
   sessionStorage.setItem('cheongmo-player', playerId);
   $('lobby').classList.add('hidden'); $('room').classList.remove('hidden');
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  socket = new WebSocket(`${protocol}//${location.hostname}:8787`);
+  const realtimeHost = location.port === '5173' ? `${location.hostname}:8787` : location.host;
+  socket = new WebSocket(`${protocol}//${realtimeHost}`);
   socket.addEventListener('open', () => send('join', { id: playerId, name, avatar: selectedAvatar }));
   socket.addEventListener('message', ({ data }) => { const message = JSON.parse(data); if (message.type === 'state') render(message.state); if (message.type === 'notice') showToast(message.text); });
   socket.addEventListener('close', () => showToast('연결이 끊겼어요. 새로고침해 주세요.'));
