@@ -59,8 +59,6 @@ h2 { line-height:1.4; letter-spacing:-.04em; font-size:clamp(20px,5vw,25px); mar
 .votes button:disabled:not(.correct) { opacity:.52 }
 .extras { display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; margin:16px auto 12px }
 #reactions { gap:6px }
-#motion { font-size:13px; padding:8px; border-width:1px }
-#motion[aria-pressed=true] { background:var(--mint) }
 #reactions button { font-size:22px; width:46px; border-radius:50%; background:var(--cream) }
 #results { padding-top:0; margin-bottom:20px }
 .cup { margin-top:22px; font-size:60px }
@@ -80,3 +78,19 @@ li strong,#error { color:var(--red) }
   #avatars { gap:4px }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+
+
+#hall { padding-top:0; margin-bottom:20px }
+#hall .kicker { margin-top:28px }
+#guests { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:20px 0 }
+#guests span { border-radius:18px; background:#ffefd7; padding:6px 12px; font-weight:bold }
+#invite { display:grid; gap:8px; border-top:1px dashed #d7b69b; padding-top:16px }
+#link { text-align:center; font-size:14px }
+#clock { background:#ffefd7; border-radius:16px; padding:4px 10px; font-variant-numeric:tabular-nums }
+#clock.urgent { background:var(--red); color:white }
+#controls { display:flex; gap:10px; margin-top:18px }
+#controls button { flex:1; font-size:14px }
+#advance { background:var(--pink) }
+#waiting { margin-top:16px }
+.primary:disabled { opacity:.6 }
+header { flex-wrap:wrap }

@@ -6,29 +6,13 @@ function element(tag, text) {
   return node;
 }
 
-const motion = $('motion');
-function setWalking(enabled) {
-  motion.setAttribute('aria-pressed', String(enabled));
-  motion.textContent = enabled ? '걷기 켜짐' : '걷기 꺼짐';
-  if (!enabled) {
-    $('players').getAnimations({ subtree: true }).forEach(animation => animation.cancel());
-  }
-}
-
-setWalking(localStorage.getItem('walking') !== 'off');
-motion.onclick = () => {
-  const enabled = motion.getAttribute('aria-pressed') !== 'true';
-  setWalking(enabled);
-  localStorage.setItem('walking', enabled ? 'on' : 'off');
-};
-
 function walkTo(node, x, y) {
   const target = { left: x * 100 + '%', top: y * 100 + '%' };
   const key = x + ',' + y;
   // Other players' updates must not restart a walk already in progress.
   if (node.dataset.destination === key) return;
   const floor = node.offsetParent;
-  const animate = floor && node.dataset.destination && motion.getAttribute('aria-pressed') === 'true';
+  const animate = floor && node.dataset.destination;
   node.dataset.destination = key;
 
   // Sample the current position before cancelling a previous walk.
@@ -93,12 +77,12 @@ function drawPlayers(players, id) {
   for (const node of [...$('players').children]) if (!seen.has(node.id)) node.remove();
 }
 
-function drawResults({ results, total }, id) {
+function drawResults({ results, total }, id, host) {
   const mine = results.find(p => p.id === id);
   const winners = results.filter(p => p.rank === 1);
   $('winner').textContent = winners.length === 1
     ? winners[0].name + '님이 1등이에요!' : winners.length + '명이 공동 1등이에요!';
-  $('mine').textContent = mine ? '내 순위 ' + mine.rank + '위 · ' + total + '문제 중 ' + mine.score + '개 정답' : '다음 판부터 함께해요!';
+  $('mine').textContent = host ? results.length + '명 참여 · 총 ' + total + '문제' : mine ? '내 순위 ' + mine.rank + '위 · ' + total + '문제 중 ' + mine.score + '개 정답' : '다음 판부터 함께해요!';
   $('ranking').replaceChildren(...results.map(p => {
     const row = element('li', '');
     row.classList.toggle('mine', p.id === id);
@@ -107,40 +91,76 @@ function drawResults({ results, total }, id) {
   }));
 }
 
-export function render(state, id) {
-  const { phase, number, total, players, counts, title, reveal, host } = state;
-  const me = players.find(p => p.id === id);
-  const finished = phase === 'results';
-  const last = number === total;
-  $('people').textContent = players.length + '명 · ' + (host === id ? '진행자' : '참가자');
-  $('quiz').hidden = finished;
-  $('results').hidden = !finished;
-  $('action').hidden = host !== id;
-  $('waiting').hidden = host === id;
-  const [command, label, wait] = {
-    voting: ['reveal', '정답 공개하기', '정답 공개'],
-    revealed: ['next', last ? '최종 순위 보기' : '다음 질문으로 →', last ? '최종 순위' : '다음 질문'],
-    results: ['restart', '한 판 더 하기', '새 게임']
-  }[phase];
-  $('action').dataset.command = command;
-  $('action').textContent = label;
-  $('waiting').textContent = `진행자 ${players.find(p => p.id === host).name}님 · ${wait} 대기 중`;
-  if (finished) return drawResults(state, id);
+let countdown;
+function updateClock(state) {
+  clearInterval(countdown);
+  const paused = state.remaining !== null;
+  const until = performance.now() + (state.deadline - state.now);
+  function draw() {
+    const seconds = Math.max(0, Math.ceil((paused ? state.remaining : until - performance.now()) / 1000));
+    $('clock').textContent = (paused ? 'Ⅱ ' : '') + seconds + '초';
+    $('clock').classList.toggle('urgent', !paused && seconds <= 3);
+    if (!seconds) clearInterval(countdown);
+  }
+  if (!paused) countdown = setInterval(draw, 100);
+  draw();
+}
 
+export function render(state, id, host) {
+  const { phase, number, total, players, counts, title, reveal, hosts } = state;
+  const me = players.find(p => p.id === id);
+  const lobby = phase === 'lobby';
+  const finished = phase === 'results';
+  const active = !lobby && !finished;
+  const paused = state.remaining !== null;
+  const last = number === total;
+  $('people').textContent = players.length + '명 · ' + (host ? '진행자' : '참가자');
+  $('hall').hidden = !lobby;
+  $('quiz').hidden = !active;
+  $('results').hidden = !finished;
+  $('action').hidden = !host || active;
+  $('action').disabled = lobby && !players.length;
+  $('action').dataset.command = lobby ? 'start' : 'restart';
+  $('action').textContent = lobby ? '퀴즈 시작하기 →' : '다음 판 대기실 열기';
+  $('controls').hidden = !host || !active;
+  $('waiting').hidden = false;
+  clearInterval(countdown);
+  if (lobby) {
+    $('welcome').textContent = players.length ? players.length + '명이 모였어요' : '친구들을 초대해 주세요';
+    $('instructions').textContent = '시간 안에 O 또는 X로 이동하면 투표 완료! 정답마다 1점이에요.';
+    $('guests').replaceChildren(...players.map(p => element('span', p.avatar + ' ' + p.name + (p.id === id ? ' (나)' : ''))));
+    $('invite').hidden = !host;
+    $('waiting').textContent = host ? '모두 입장하면 시작해 주세요.' : hosts ? '진행자가 시작하면 첫 문제가 열려요.' : '진행자가 입장하기를 기다리고 있어요.';
+    return;
+  }
+  if (finished) {
+    $('waiting').textContent = host ? '다음 판을 열면 현재 순위가 초기화돼요.' : '퀴즈가 끝났어요. 함께해 주셔서 고마워요!';
+    return drawResults(state, id, host);
+  }
+
+  updateClock(state);
+  const next = !reveal ? '정답 공개' : last ? '최종 순위' : '다음 질문';
+  $('pause').textContent = paused ? '계속 진행' : '일시정지';
+  $('advance').textContent = '바로 ' + next;
+  $('advance').disabled = paused;
+  $('waiting').textContent = paused ? '잠시 쉬는 중이에요. 진행자가 다시 시작할 수 있어요.' : '시간이 끝나면 자동으로 ' + next + ' 화면으로 넘어가요.';
   $('number').textContent = '질문 ' + number + ' / ' + total;
-  $('score').textContent = '내 점수 ' + me.score + '점';
+  $('score').textContent = host ? (counts.O + counts.X) + '표' : '내 점수 ' + me.score + '점';
   $('progress').max = total;
   $('progress').value = number;
   $('question').textContent = title;
+  const feedback = host ? '' : me.vote === reveal?.answer ? ' · +1점' : me.vote ? ' · 오답' : ' · 미응답';
   $('hint').textContent = reveal
-    ? (me.vote === reveal.answer ? '정답 ' + reveal.answer + ' · +1점' : '정답은 ' + reveal.answer) + ' · ' + reveal.detail
-    : me.vote ? '내 선택은 ' + me.vote + ' · 공개 전까지 바꿀 수 있어요' : '원하는 구역을 눌러 투표해 주세요';
-  $('floor').classList.toggle('locked', !!reveal);
+    ? '정답 ' + reveal.answer + feedback + ' · ' + reveal.detail
+    : host ? '참가자들이 답을 고르고 있어요.' : me.vote ? '내 선택은 ' + me.vote : '원하는 구역을 눌러 투표해 주세요';
+  $('floor').classList.toggle('locked', host || paused || !!reveal);
+  document.querySelector('.votes').hidden = host;
+  document.querySelector('.extras').hidden = host || paused;
   for (const key of ['o', 'x']) {
     const vote = key.toUpperCase();
     $('count-' + key).textContent = counts[vote] + '명';
-    $(key).setAttribute('aria-pressed', me.vote === vote);
-    $(key).disabled = !!reveal;
+    $(key).setAttribute('aria-pressed', me?.vote === vote);
+    $(key).disabled = paused || !!reveal;
     $(key).classList.toggle('correct', reveal?.answer === vote);
   }
   drawPlayers(players, id);

@@ -15,7 +15,10 @@ export function standings(players) {
 export class Room {
   members = new Map();
   online = new Set();
-  phase = 'voting';
+  phase = 'lobby';
+  hosts = new Set();
+  deadline = null;
+  remaining = null;
   index = 0;
   round = 1;
   results = [];
@@ -24,8 +27,10 @@ export class Room {
     this.questions = questions;
   }
 
-  get host() {
-    return this.online.values().next().value;
+  joinHost() {
+    const host = { id: randomUUID() };
+    this.hosts.add(host);
+    return host;
   }
 
   join({ token, name, avatar }) {
@@ -46,13 +51,38 @@ export class Room {
   }
 
   leave(player) {
+    if (this.hosts.delete(player)) return;
     this.online.delete(player);
     player.reaction = null;
   }
 
-  act(player, message, reload) {
-    if (!this.online.has(player) || message.round !== this.round) return false;
+  act(player, message, reload, now = Date.now()) {
+    if (message.round !== this.round) return false;
+    if (this.deadline !== null && now >= this.deadline) return false;
     const { type, x, y } = message;
+    if (this.hosts.has(player)) {
+      if (type === 'start' && this.phase === 'lobby' && this.online.size) {
+        this.questions = reload();
+        this.resetPlayers();
+        this.beginRound(now);
+      } else if (type === 'restart' && this.phase === 'results') {
+        this.resetPlayers();
+        this.phase = 'lobby';
+        this.round++;
+      } else if (type === 'pause' && this.deadline !== null) {
+        this.remaining = this.deadline - now;
+        this.deadline = null;
+        this.round++;
+      } else if (type === 'resume' && this.remaining !== null) {
+        this.deadline = now + this.remaining;
+        this.remaining = null;
+        this.round++;
+      } else if (type === 'advance' && this.deadline !== null) {
+        this.advance(now);
+      } else return false;
+      return true;
+    }
+    if (!this.online.has(player) || this.deadline === null) return false;
     if (type === 'move' && this.phase === 'voting') {
       if (![x, y].every(Number.isFinite)) return false;
       player.x = Math.max(.1, Math.min(.9, x));
@@ -60,46 +90,60 @@ export class Room {
       player.vote = x < .5 ? 'O' : 'X';
     } else if (type === 'reaction' && this.phase !== 'results') {
       player.reaction = String(message.reaction).slice(0, 4);
-    } else if (player !== this.host) {
-      return false;
-    } else if (type === 'reveal' && this.phase === 'voting') {
-      this.phase = 'revealed';
-      for (const p of this.members.values()) {
-        if (p.vote === this.questions[this.index].answer) p.score++;
-      }
-    } else if (type === 'next' && this.phase === 'revealed') {
-      if (this.index + 1 === this.questions.length) {
-        this.results = standings([...this.members.values()]);
-        this.phase = 'results';
-      } else {
-        this.index++;
-        this.beginRound();
-      }
-    } else if (type === 'restart' && this.phase === 'results') {
-      this.questions = reload();
-      this.index = 0;
-      this.results = [];
-      for (const [token, p] of this.members) {
-        if (!this.online.has(p)) this.members.delete(token);
-        p.score = 0;
-      }
-      this.beginRound();
     } else return false;
     return true;
   }
 
-  beginRound() {
+  resetPlayers() {
+    this.index = 0;
+    this.results = [];
+    for (const [token, player] of this.members) {
+      if (!this.online.has(player)) this.members.delete(token);
+      Object.assign(player, start, { score: 0 });
+    }
+  }
+
+  beginRound(now) {
     this.round++;
     this.phase = 'voting';
+    this.deadline = now + (this.questions[this.index].seconds ?? 15) * 1000;
     for (const p of this.members.values()) Object.assign(p, start);
+  }
+
+  advance(now) {
+    if (this.deadline === null) return;
+    if (this.phase === 'voting') {
+      const question = this.questions[this.index];
+      for (const p of this.members.values()) {
+        if (p.vote === question.answer) p.score++;
+      }
+      this.phase = 'revealed';
+      this.deadline = now + (question.revealSeconds ?? 6) * 1000;
+      this.round++;
+    } else if (this.index + 1 === this.questions.length) {
+      this.results = standings([...this.members.values()]);
+      this.phase = 'results';
+      this.deadline = null;
+      this.round++;
+    } else {
+      this.index++;
+      this.beginRound(now);
+    }
+  }
+
+  tick(now = Date.now()) {
+    if (this.deadline === null || now < this.deadline) return false;
+    this.advance(now);
+    return true;
   }
 
   snapshot() {
     const { title, answer, detail } = this.questions[this.index];
     const all = [...this.members.values()];
     return {
-      phase: this.phase, round: this.round, host: this.host?.id,
-      number: this.index + 1, total: this.questions.length, title,
+      phase: this.phase, round: this.round, hosts: this.hosts.size,
+      deadline: this.deadline, remaining: this.remaining, now: Date.now(),
+      number: this.index + 1, total: this.questions.length, title: this.phase === 'lobby' ? null : title,
       reveal: this.phase === 'revealed' ? { answer, detail } : null,
       players: [...this.online], results: this.results,
       counts: { O: all.filter(p => p.vote === 'O').length, X: all.filter(p => p.vote === 'X').length }

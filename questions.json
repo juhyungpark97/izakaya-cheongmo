@@ -1,20 +1,28 @@
 [
   {
+    "seconds": 15,
+    "revealSeconds": 6,
     "title": "신랑은 첫 데이트 때 먼저 손을 잡았다?",
     "answer": "O",
     "detail": "그날 먼저 손을 잡았던 사람은 신랑이었대요!"
   },
   {
+    "seconds": 15,
+    "revealSeconds": 6,
     "title": "신랑이 제일 좋아하는 안주는 치킨이다?",
     "answer": "X",
     "detail": "사실 신랑은 회와 사시미를 더 좋아한대요."
   },
   {
+    "seconds": 15,
+    "revealSeconds": 6,
     "title": "두 사람은 소개팅으로 처음 만났다?",
     "answer": "O",
     "detail": "친구의 소개로 처음 만나게 됐어요."
   },
   {
+    "seconds": 15,
+    "revealSeconds": 6,
     "title": "결혼 준비 중 신랑이 제일 먼저 고른 건 예복이다?",
     "answer": "X",
     "detail": "가장 먼저 고른 건 신혼여행지였어요."

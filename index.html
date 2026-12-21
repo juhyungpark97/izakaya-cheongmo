@@ -13,9 +13,9 @@
       <img class="mascot" src="/src/host.svg" alt="등불 아래 반겨주는 고양이 주인장">
       <p class="kicker">✦　이자카야 OX 퀴즈　✦</p>
       <h1>오늘의 청모</h1>
-      <p>두 사람을 가장 잘 아는 친구는 누구일까요?</p>
+      <p id="intro">두 사람을 가장 잘 아는 친구는 누구일까요?</p>
       <form id="join-form">
-        <label for="nickname">닉네임</label>
+        <label id="name-label" for="nickname">닉네임</label>
         <input id="nickname" maxlength="12" placeholder="불리고 싶은 이름을 적어 주세요" autocomplete="nickname" required>
         <fieldset>
           <legend>내 캐릭터</legend>
@@ -23,13 +23,25 @@
         </fieldset>
         <button class="primary">이자카야 입장하기　→</button>
       </form>
-      <small>첫 손님이 퀴즈 진행을 맡아요</small>
+      <small id="note">입장하면 대기실에서 함께 시작해요</small>
     </section>
     <section id="room" hidden>
       <header><strong>🏮 오늘의 청모</strong><span id="people"></span><button id="leave">나가기</button></header>
+      <section id="hall" class="card" hidden>
+        <div class="awning"></div>
+        <p class="kicker">✦　오늘의 손님　✦</p>
+        <h2 id="welcome"></h2>
+        <p id="instructions"></p>
+        <div id="guests"></div>
+        <div id="invite" hidden>
+          <label for="link">참가자 초대 주소</label>
+          <input id="link" readonly>
+          <small id="network"></small>
+        </div>
+      </section>
       <section id="quiz">
         <article class="card">
-          <div class="meta"><b id="number"></b><span id="score"></span></div>
+          <div class="meta"><b id="number"></b><b id="clock" role="timer"></b><span id="score"></span></div>
           <progress id="progress"></progress>
           <h2 id="question"></h2>
           <p id="hint" aria-live="polite"></p>
@@ -46,7 +58,6 @@
           <div id="reactions">
           <button>🍻</button><button>❤️</button><button>👏</button><button>😂</button>
           </div>
-          <button id="motion" type="button" aria-label="캐릭터 걷기"></button>
         </div>
       </section>
       <section id="results" class="card" hidden>
@@ -57,6 +68,10 @@
         <p id="mine"></p>
         <ol id="ranking"></ol>
       </section>
+      <div id="controls" hidden>
+        <button id="pause"></button>
+        <button id="advance"></button>
+      </div>
       <button id="action" class="primary"></button>
       <p id="waiting"></p>
     </section>
