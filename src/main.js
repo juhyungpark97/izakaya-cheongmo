@@ -7,12 +7,12 @@ let socket, id, state;
 const form = $('join-form');
 const hostMode = location.pathname.replace(/\/$/, '') === '/host';
 if (hostMode) {
-  $('intro').textContent = '진행자 전용 입장';
-  $('name-label').textContent = '진행자 PIN';
-  Object.assign($('nickname'), { type: 'password', value: '', placeholder: '진행자 PIN 입력', maxLength: 128, autocomplete: 'off' });
+  $('intro').textContent = '진행 화면에서 게임을 시작하고 함께 진행해요';
+  $('name-label').hidden = true;
+  Object.assign($('nickname'), { type: 'hidden', value: '진행자', placeholder: '', required: false });
   form.querySelector('fieldset').hidden = true;
   form.querySelector('.primary').textContent = '진행 화면 열기 →';
-  $('note').textContent = '진행자는 투표와 순위에서 제외돼요';
+  $('note').textContent = '이 주소를 아는 사람은 진행 화면을 열 수 있어요';
   $('link').value = location.origin + '/play';
   $('link').onclick = () => $('link').select();
   $('network').textContent = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -48,7 +48,7 @@ form.onsubmit = event => {
   const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const host = location.port === '5173' ? location.hostname + ':8787' : location.host;
   socket = new WebSocket(protocol + '//' + host);
-  socket.onopen = () => send('join', hostMode ? { role: 'host', pin: name } : { token: sessionStorage.getItem('ticket'), name, avatar });
+  socket.onopen = () => send('join', hostMode ? { role: 'host' } : { token: sessionStorage.getItem('ticket'), name, avatar });
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (message.type === 'joined') {
@@ -73,7 +73,7 @@ form.onsubmit = event => {
     form.querySelector('.primary').disabled = false;
     $('lobby').hidden = false;
     $('room').hidden = true;
-    $('error').textContent = event.code === 4003 ? '진행자 PIN을 확인해 주세요.' : '연결이 끊겼어요. 다시 입장해 주세요.';
+    $('error').textContent = '연결이 끊겼어요. 다시 입장해 주세요.';
   };
 };
 

@@ -1,13 +1,10 @@
 import { WebSocket, WebSocketServer } from 'ws';
-import { randomInt } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { Room } from './game/room.js';
 import { loadQuestions } from './game/questions.js';
 
-const hostPin = process.env.HOST_PIN || String(randomInt(100000, 1000000));
-if (!process.env.HOST_PIN) console.log('Host PIN:', hostPin);
 const room = new Room(loadQuestions());
 const root = resolve('dist');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -55,10 +52,6 @@ sockets.on('connection', socket => {
     if (room.tick()) broadcast();
     if (!socket.player) {
       if (message.type !== 'join') return;
-      if (message.role === 'host' && message.pin !== hostPin) {
-        socket.close(4003, 'Invalid PIN');
-        return;
-      }
       const { player, token } = message.role === 'host'
         ? { player: room.joinHost() }
         : room.join(message);
