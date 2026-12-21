@@ -6,6 +6,44 @@ function element(tag, text) {
   return node;
 }
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function walkTo(node, x, y) {
+  const target = { left: x * 100 + '%', top: y * 100 + '%' };
+  const key = x + ',' + y;
+  // Other players' updates must not restart a walk already in progress.
+  if (node.dataset.destination === key) return;
+  const floor = node.offsetParent;
+  const animate = floor && node.dataset.destination && !reducedMotion.matches;
+  node.dataset.destination = key;
+
+  // Sample the current position before cancelling a previous walk.
+  const fromX = node.offsetLeft;
+  const fromY = node.offsetTop;
+  node.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+  Object.assign(node.style, target);
+  if (!animate) return;
+
+  const dx = x * floor.clientWidth - fromX;
+  const dy = y * floor.clientHeight - fromY;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 2) return;
+  const duration = Math.min(1350, 220 + distance * 2.8);
+  const strides = Math.max(1, Math.round(duration / 320));
+  const lean = 6 * dx / distance;
+
+  node.animate([{ left: fromX + 'px', top: fromY + 'px' }, target], {
+    duration, easing: 'cubic-bezier(.25,.1,.65,1)'
+  });
+  node.firstElementChild.animate([
+    { transform: 'none' },
+    { transform: 'translateY(-6px) rotate(' + (lean - 10) + 'deg)' },
+    { transform: 'scale(1.05,.94)' },
+    { transform: 'translateY(-6px) rotate(' + (lean + 10) + 'deg)' },
+    { transform: 'none' }
+  ], { duration: duration / strides, iterations: strides });
+}
+
 function drawPlayers(players, id) {
   const seen = new Set();
   const groups = new Map();
@@ -36,8 +74,7 @@ function drawPlayers(players, id) {
       x = center + (i % cols - (cols - 1) / 2) * .22;
       y = .61 + (Math.floor(i / cols) - (rows - 1) / 2) * Math.min(.28, .53 / (rows - 1));
     }
-    node.style.left = x * 100 + '%';
-    node.style.top = y * 100 + '%';
+    walkTo(node, x, y);
   }
   for (const node of [...$('players').children]) if (!seen.has(node.id)) node.remove();
 }

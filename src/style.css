@@ -47,8 +47,8 @@ h2 { line-height:1.4; letter-spacing:-.04em; font-size:clamp(20px,5vw,25px); mar
 .o,.x { width:50%; font-size:40px; font-weight:1000; background:var(--mint); color:#186554; padding:5px }
 .x { background:var(--pink); color:#a63632; border-left:2px dashed #fff8e5 }
 .o span,.x span { margin-left:8px; font-size:14px; vertical-align:middle }
-.player { position:absolute; transform:translate(-50%,-50%); transition:left .25s,top .25s; display:grid; justify-items:center; pointer-events:none }
-.player span { font-size:31px; line-height:1.2; filter:drop-shadow(0 3px 1px #59332333) }
+.player { position:absolute; transform:translate(-50%,-50%); display:grid; justify-items:center; pointer-events:none }
+.player span { transform-origin:50% 90%; font-size:31px; line-height:1.2; filter:drop-shadow(0 3px 1px #59332333) }
 .player small { background:white; color:var(--ink); border-radius:14px; padding:2px 7px; font-weight:700; max-width:min(20vw,72px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px }
 .me { z-index:1 }
 .me small { background:var(--ink); color:white }
