@@ -57,7 +57,10 @@ h2 { line-height:1.4; letter-spacing:-.04em; font-size:clamp(20px,5vw,25px); mar
 .votes #x { background:var(--pink) }
 .votes [aria-pressed=true]::before { content:"✓ " }
 .votes button:disabled:not(.correct) { opacity:.52 }
-#reactions { justify-content:center; margin:16px auto 12px }
+.extras { display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; margin:16px auto 12px }
+#reactions { gap:6px }
+#motion { font-size:13px; padding:8px; border-width:1px }
+#motion[aria-pressed=true] { background:var(--mint) }
 #reactions button { font-size:22px; width:46px; border-radius:50%; background:var(--cream) }
 #results { padding-top:0; margin-bottom:20px }
 .cup { margin-top:22px; font-size:60px }
@@ -72,7 +75,8 @@ li strong,#error { color:var(--red) }
   #lobby { padding:0 16px 16px }
   .card { padding:14px }
   form { margin-top:12px }
-  #reactions { margin:10px auto }
+  .extras { margin:10px auto; gap:6px }
+  #reactions button { width:40px }
   #avatars { gap:4px }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }

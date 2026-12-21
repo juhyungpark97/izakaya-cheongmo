@@ -6,7 +6,21 @@ function element(tag, text) {
   return node;
 }
 
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const motion = $('motion');
+function setWalking(enabled) {
+  motion.setAttribute('aria-pressed', String(enabled));
+  motion.textContent = enabled ? '걷기 켜짐' : '걷기 꺼짐';
+  if (!enabled) {
+    $('players').getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+  }
+}
+
+setWalking(localStorage.getItem('walking') !== 'off');
+motion.onclick = () => {
+  const enabled = motion.getAttribute('aria-pressed') !== 'true';
+  setWalking(enabled);
+  localStorage.setItem('walking', enabled ? 'on' : 'off');
+};
 
 function walkTo(node, x, y) {
   const target = { left: x * 100 + '%', top: y * 100 + '%' };
@@ -14,7 +28,7 @@ function walkTo(node, x, y) {
   // Other players' updates must not restart a walk already in progress.
   if (node.dataset.destination === key) return;
   const floor = node.offsetParent;
-  const animate = floor && node.dataset.destination && !reducedMotion.matches;
+  const animate = floor && node.dataset.destination && motion.getAttribute('aria-pressed') === 'true';
   node.dataset.destination = key;
 
   // Sample the current position before cancelling a previous walk.
@@ -28,7 +42,7 @@ function walkTo(node, x, y) {
   const dy = y * floor.clientHeight - fromY;
   const distance = Math.hypot(dx, dy);
   if (distance < 2) return;
-  const duration = Math.min(1350, 220 + distance * 2.8);
+  const duration = Math.min(1550, 340 + distance * 3.6);
   const strides = Math.max(1, Math.round(duration / 320));
   const lean = 6 * dx / distance;
 
