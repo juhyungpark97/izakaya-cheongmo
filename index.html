@@ -1,56 +1,64 @@
 <!doctype html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#21140f" />
-    <title>오늘의 청모 🍶</title>
-  </head>
-  <body>
-    <main id="app">
-      <section id="lobby" class="lobby">
-        <div class="lantern">🏮</div>
-        <p class="eyebrow">A LITTLE GAME FOR TONIGHT</p>
-        <h1>오늘의 청모 <span>🍶</span></h1>
-        <p class="intro">같이 모여 가볍게 움직이고, 신랑 퀴즈에 투표해요.</p>
-        <form id="join-form" class="join-card">
-          <label for="nickname">닉네임</label>
-          <input id="nickname" maxlength="12" placeholder="예: 지은" autocomplete="nickname" required />
-          <label>내 아바타</label>
-          <div id="avatars" class="avatars"></div>
-          <button class="primary" type="submit">이자카야 입장하기 <span>→</span></button>
-          <small>같은 와이파이에 연결된 사람들과 함께할 수 있어요.</small>
-        </form>
-        <div class="footnote">앱 설치 없이 링크로 입장 · 가벼운 OX 퀴즈</div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff3df">
+  <title>오늘의 청모 · 이자카야 OX</title>
+</head>
+<body>
+  <main>
+    <section id="lobby" class="card">
+      <div class="awning"></div>
+      <img class="mascot" src="/src/host.svg" alt="등불 아래 반겨주는 고양이 주인장">
+      <p class="kicker">✦　이자카야 OX 퀴즈　✦</p>
+      <h1>오늘의 청모</h1>
+      <p>두 사람을 가장 잘 아는 친구는 누구일까요?</p>
+      <form id="join-form">
+        <label for="nickname">닉네임</label>
+        <input id="nickname" maxlength="12" placeholder="불리고 싶은 이름을 적어 주세요" autocomplete="nickname" required>
+        <fieldset>
+          <legend>내 캐릭터</legend>
+          <div id="avatars"></div>
+        </fieldset>
+        <button class="primary">이자카야 입장하기　→</button>
+      </form>
+      <small>첫 손님이 퀴즈 진행을 맡아요</small>
+    </section>
+    <section id="room" hidden>
+      <header><strong>🏮 오늘의 청모</strong><span id="people"></span><button id="leave">나가기</button></header>
+      <section id="quiz">
+        <article class="card">
+          <div class="meta"><b id="number"></b><span id="score"></span></div>
+          <progress id="progress"></progress>
+          <h2 id="question"></h2>
+          <p id="hint" aria-live="polite"></p>
+        </article>
+        <div id="floor" aria-label="왼쪽 O, 오른쪽 X 구역">
+          <div class="o">O<span id="count-o"></span></div>
+          <div class="x">X<span id="count-x"></span></div>
+          <div id="players"></div>
+        </div>
+        <div class="votes">
+          <button id="o">O　그렇다</button><button id="x">X　아니다</button>
+        </div>
+        <div id="reactions">
+          <button>🍻</button><button>❤️</button><button>👏</button><button>😂</button>
+        </div>
       </section>
-
-      <section id="room" class="room hidden">
-        <header class="topbar">
-          <div><span class="live-dot"></span><span id="people-count">접속 중</span></div>
-          <button id="leave" class="quiet">나가기</button>
-        </header>
-        <section class="question-card">
-          <div class="question-meta"><span id="question-number">오늘의 질문</span><span>정답은 잠시 후 공개</span></div>
-          <h2 id="question">신랑은 첫 데이트 때 먼저 손을 잡았다?</h2>
-          <div id="sub" class="sub">각자 O 또는 X 구역으로 이동해 투표해요.</div>
-          <div class="counts"><span>O <b id="count-o">0</b></span><span>X <b id="count-x">0</b></span></div>
-        </section>
-        <section id="floor" class="floor" aria-label="이자카야 게임 맵">
-          <div class="zone zone-o"><b>O</b><small>그렇다</small></div>
-          <div class="zone zone-x"><b>X</b><small>아니다</small></div>
-          <div class="floor-label">IZAKAYA · 청모 홀</div>
-          <div class="table table-one">🍣　🍶</div><div class="table table-two">🍢　🍺</div>
-          <div id="players" class="players"></div>
-          <div id="toast" class="toast hidden"></div>
-          <div id="answer" class="answer hidden"></div>
-        </section>
-        <footer class="controls">
-          <p>원하는 곳을 누르면 캐릭터가 이동해요</p>
-          <div class="quick-vote"><button id="vote-o" class="vote vote-o">⭕ O로 이동</button><button id="vote-x" class="vote vote-x">❌ X로 이동</button></div>
-          <div class="reactions"><button data-reaction="🍻">🍻</button><button data-reaction="❤️">❤️</button><button data-reaction="👏">👏</button><button data-reaction="😂">😂</button><button id="reveal-answer" class="host-control">정답 공개</button><button id="next-question" class="host-control">다음 질문 ↗</button></div>
-        </footer>
+      <section id="results" class="card" hidden>
+        <div class="awning"></div>
+        <div class="cup">🏆</div>
+        <p class="kicker">오늘의 청모 · 최종 순위</p>
+        <h2 id="winner"></h2>
+        <p id="mine"></p>
+        <ol id="ranking"></ol>
       </section>
-    </main>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+      <button id="action" class="primary"></button>
+      <p id="waiting"></p>
+    </section>
+    <p role="alert" id="error"></p>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
